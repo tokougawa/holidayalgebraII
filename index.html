@@ -734,8 +734,8 @@ function homeHTML(ctx){
 <section class="us" aria-labelledby="ush"><h2 id="ush">${ctx.unitHead||'Units in this review'}</h2><ol class="uu">${ctx.units.map(u=>`<li style="--uc:var(--u${u.n})"><span class="un">${ctx.unitWord||'Unit'} ${u.n}</span><span class="ut">${e(u.name)}</span></li>`).join('')}</ol></section>
 <div class="name"><label for="nm">Your full name</label><input id="nm" value="${e(ctx.name||'')}" placeholder="First and last name" autocomplete="name"></div></div>
 <h2 class="sr">Choose a day</h2><div class="days">${days}</div>
-<div class="hbot"><section class="how"><h2>How it works</h2><ul><li>${ic(P.pen,26)}<span><b>Get a pen and paper.</b> Work it out on paper first, then answer here.</span></li><li>${ic(P.cal,26)}<span><b>Any day, any order.</b> You can do more than one day at a time.</span></li><li>${ic(P.save,26)}<span><b>Your work is saved</b> on this device.</span></li></ul></section>
-<section class="rep"><h2>Send your work</h2><p>Press the button, copy your report, and paste it where your teacher asked. It always includes every day you have done.</p><button class="bigbtn" data-act="report">Generate my report</button><button class="link" data-act="restore">Switching to another device? Use a restore code</button></section></div>
+<div class="hbot"><section class="how"><h2>How it works</h2><ul><li>${ic(P.pen,26)}<span><b>Get a pen and paper.</b> Work it out on paper first, then answer here.</span></li><li>${ic(P.cal,26)}<span><b>Any day, any order.</b> You can do more than one day at a time.</span></li><li>${ic(P.save,26)}<span><b>Your work is saved</b> on this device. Use the same device each time.</span></li></ul></section>
+<section class="rep"><h2>Send your work</h2><p>Press the button, copy your report, and paste it where your teacher asked. It always includes every day you have done.</p><button class="bigbtn" data-act="report">Generate my report</button></section></div>
 ${labs?`<section class="labs"><h2>Extra practice: labs</h2><div class="lg">${labs}</div></section>`:''}</div>`}
 
 function homeOrn(k){
@@ -1627,10 +1627,7 @@ function buildReport(){
  const good=Object.entries(topic).filter(([k,v])=>v.c===v.n).map(([k])=>k),bad=Object.entries(topic).filter(([k,v])=>v.c<v.n);
  L.push('STRENGTHS: '+(good.length?good.join('; '):'keep going!'));
  L.push('WORK ON:');if(bad.length)bad.forEach(([k,v])=>L.push(`  • U${v.u} ${k} (${v.c}/${v.n}) — ${v.tip}`));else L.push('  • Nothing missed so far.');
- L.push('');L.push('Restore code (only needed to move to another device):');L.push(code());
  return L.join('\n')}
-function code(){const m={n:S.name,vr:VR,d:{}};for(const d in S.days){const ds=S.days[d];if(!answered(d))continue;m.d[d]={s:ds.st,e:ds.end,a:ds.a,h:ds.h}}
- return CFG.code+'.'+btoa(unescape(encodeURIComponent(JSON.stringify(m))))}
 const behind=(keep,on)=>[...document.body.children].forEach(c=>{if(c!==keep&&c.id!=='live')c.inert=on});
 function modal(html){const m=document.createElement('div'),back=document.activeElement,k=fsel();m.className='modal';m.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="mdh" tabindex="-1">${html}</div>`;m.querySelector('h2').id='mdh';
  const shut=()=>{behind(m,false);m.remove();back&&back.isConnected?back.focus({preventScroll:true}):refocus(k)};
@@ -1642,11 +1639,6 @@ function showReport(){tStop();const nm=$('#nm');if(nm){S.name=nm.value.trim();sa
  const rn=m.querySelector('#rn');if(rn){rn.focus();rn.addEventListener('input',()=>{S.name=rn.value.trim();save();m.querySelector('#rt').value=buildReport()})}
  m.querySelector('#cp').onclick=async()=>{const ta=m.querySelector('#rt');if(rn&&!S.name){m.querySelector('#cpm').innerHTML='<span class="msg">Type your name first.</span>';rn.focus();return}try{await navigator.clipboard.writeText(ta.value)}catch(e){ta.select();document.execCommand('copy')}m.querySelector('#cpm').innerHTML='<span class="ok-t">Copied! Now paste it.</span>'};
  if(V.v==='q')render()}
-function showRestore(){const m=modal(`<h2 style="margin-top:0">Restore from another device</h2><p>Paste the restore code from the bottom of one of your reports. Days from the code are added to this device; if a day is on both, the one with more answers is kept.</p><textarea id="rc" aria-label="Restore code" style="min-height:120px" placeholder="${CFG.code}.…"></textarea><div class="row"><button class="bigbtn teal" id="rgo">Restore</button><span id="rm" role="status"></span><button class="btn" data-x style="margin-left:auto">Close</button></div>`);
- m.querySelector('#rgo').onclick=()=>{const t=m.querySelector('#rc').value.trim().split(CFG.code+'.').pop().split(/\s/)[0];
-  try{const o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!o.vr)upg(o.d);one(o.d);if(!S.name&&o.n)S.name=o.n;let k=0;
-   for(const d in o.d){const x=o.d[d],cur=S.days[d];if(!cur||answered(d)<Object.keys(x.a||{}).length){S.days[d]={st:x.s,end:x.e,a:x.a||{},p:{},h:x.h||{}};k++}}
-   save();m.querySelector('#rm').innerHTML=`<span class="ok-t">Restored ${k} day${k===1?'':'s'}.</span>`;if(V.v==='home')render()}catch(e){m.querySelector('#rm').innerHTML='<span class="msg">That code did not work. Copy the whole line that starts with '+CFG.code+'.</span>'}}}
 
 let STOP=null;
 function render(){const fk=fsel();
@@ -1683,7 +1675,6 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b
  else if(a==='jump'){const i=+b.dataset.i;if(i<0)go({v:'home'});else go({v:'q',d:V.d,i})}
  else if(a==='sum')go({v:'sum',d:+b.dataset.d});
  else if(a==='report')showReport();
- else if(a==='restore')showRestore();
  else if(a==='check')check();
  else if(a==='watch')openPlayer();
  else if(a==='popen'){W.po=1;const keep=W;render();W=keep}
